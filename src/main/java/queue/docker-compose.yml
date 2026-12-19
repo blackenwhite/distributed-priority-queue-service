@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:19
+    container_name: keychain-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: keychain
+    ports:
+      - "5432:5432"
+    volumes:
+      - keychain-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d keychain"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  keychain-pgdata:

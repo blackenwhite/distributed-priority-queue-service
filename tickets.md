@@ -14,11 +14,11 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Stand up the build (Java 23 + Maven, Postgres JDBC driver, a tiny embedded HTTP server for `/metrics`), a Postgres connection pool, the `queues` table (name, visibility timeout, retry limit, created-at), and the library-API `createQueue(name, visibilityTimeout, retryLimit)` operation. Persist a queue to Postgres and read it back.
 
 **Acceptance criteria:**
-- [ ] `mvn compile` succeeds with Java 23 and Postgres JDBC on the classpath
-- [ ] A `DataSource`/connection pool to a local Postgres (Docker) is obtainable
-- [ ] `queues` table exists with name (unique), visibility timeout, retry limit
-- [ ] `createQueue` persists a queue and returns it; duplicate name is rejected
-- [ ] Test: create a queue via the API, query the DB, confirm the row exists
+- [x] `mvn compile` succeeds with Java 23 and Postgres JDBC on the classpath
+- [x] A `DataSource`/connection pool to a local Postgres (Docker) is obtainable
+- [x] `queues` table exists with name (unique), visibility timeout, retry limit
+- [x] `createQueue` persists a queue and returns it; duplicate name is rejected
+- [x] Test: create a queue via the API, query the DB, confirm the row exists
 
 ---
 

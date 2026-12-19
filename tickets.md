@@ -59,10 +59,10 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Implement `acknowledge(messageId)` that deletes the message (ready or in-flight) in a single transaction, permanently removing it. Acknowledging an already-acknowledged or unknown ID is a defined no-op (does not throw).
 
 **Acceptance criteria:**
-- [ ] `acknowledge` removes the message from `messages` permanently
-- [ ] An acked message is not returned by subsequent dequeues
-- [ ] Ack of unknown/already-acked ID is a safe no-op
-- [ ] Test: dequeue a message, ack it, dequeue again → message is gone
+- [x] `acknowledge` removes the message from `messages` permanently
+- [x] An acked message is not returned by subsequent dequeues
+- [x] Ack of unknown/already-acked ID is a safe no-op
+- [x] Test: dequeue a message, ack it, dequeue again → message is gone
 
 ---
 

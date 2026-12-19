@@ -175,6 +175,26 @@ public final class PostgresQueueService implements QueueService {
         }
     }
 
+    @Override
+    public void acknowledge(UUID messageId) {
+        String sql = "DELETE FROM messages WHERE id = ?";
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setObject(1, messageId);
+                statement.executeUpdate();
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw new IllegalStateException("acknowledge failed", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("acknowledge failed", exception);
+        }
+    }
+
     private void ensureQueuesTable() {
         String sql = """
                 CREATE TABLE IF NOT EXISTS queues (

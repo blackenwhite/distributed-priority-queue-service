@@ -11,4 +11,6 @@ public interface QueueService {
     UUID enqueue(String queueName, String payload, Priority priority, Duration ttl);
 
     Optional<Message> dequeue(String queueName);
+
+    void acknowledge(UUID messageId);
 }

@@ -68,3 +68,10 @@ All decisions below were settled during the design review (grill) phase before i
 - A null, zero, or negative interval is rejected.
 - **Why 1 second:** each sweep changes at most 100 in-flight rows (`LIMIT 100`). At 100 enqueues per second, the harsh case is that every message expires unacked, so about 100 rows become due per second. One sweep per second matches that rate. Most sweeps on a healthy service find nothing. After a deadline has passed, a message waits at most one extra second.
 - **Left open, not built:** sleeping longer after an empty sweep, and a per-queue interval instead of one interval per service instance.
+
+
+## 11. Test data cleanup (open)
+
+- Integration tests create a unique queue name per case (`…-` + UUID) and leave rows in `queues`, `messages`, and `dead_letters`.
+- That pile-up is test debris on the shared local Postgres, not production queue growth.
+- **To do:** after the test suite (preferred) or by a later cleanup hook, reclaim that debris (e.g. `TRUNCATE dead_letters, messages, queues`) so local DB counts stay meaningful across many `mvn test` runs.

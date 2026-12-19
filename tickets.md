@@ -88,10 +88,10 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Add the `dead_letters` table per queue (message id, payload, priority, reason, moved-at). When the reaper returns a message to ready and its redelivery count exceeds the queue's retry limit, move it to `dead_letters` instead (remove from `messages`). DLQ messages are not dequeuable.
 
 **Acceptance criteria:**
-- [ ] `dead_letters` table exists per queue
-- [ ] Message whose redelivery count exceeds retry limit moves to `dead_letters` on the next reap
-- [ ] DLQ message is not returned by dequeue
-- [ ] Test: dequeue + let timeout expire (retry-limit times) → message ends in DLQ, not ready
+- [x] `dead_letters` table exists per queue
+- [x] Message whose redelivery count exceeds retry limit moves to `dead_letters` on the next reap
+- [x] DLQ message is not returned by dequeue
+- [x] Test: dequeue + let timeout expire (retry-limit times) → message ends in DLQ, not ready
 
 ---
 

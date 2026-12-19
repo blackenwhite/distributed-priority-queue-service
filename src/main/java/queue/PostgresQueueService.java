@@ -33,6 +33,7 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
         this.reaperInterval = reaperInterval;
         ensureQueuesTable();
         ensureMessagesTable();
+        ensureDeadLettersTable();
         startReaper();
     }
 
@@ -210,35 +211,52 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
 
     void reapOnce() {
         String deleteExpiredSql = """
-            DELETE FROM messages
-            WHERE id IN (
-                SELECT id
-                FROM messages
-                WHERE in_flight = TRUE
-                  AND ttl_expiry IS NOT NULL
-                  AND ttl_expiry <= ?
-                ORDER BY ttl_expiry ASC
-                FOR UPDATE SKIP LOCKED
-                LIMIT 100
-            )
-            """;
-        String returnReadySql = """
-            UPDATE messages
-            SET in_flight = FALSE,
-                visibility_deadline = NULL,
-                redelivery_count = redelivery_count + 1
-            WHERE id IN (
-                SELECT id
-                FROM messages
-                WHERE in_flight = TRUE
-                  AND visibility_deadline IS NOT NULL
-                  AND visibility_deadline <= ?
-                  AND (ttl_expiry IS NULL OR ttl_expiry > ?)
-                ORDER BY visibility_deadline ASC
-                FOR UPDATE SKIP LOCKED
-                LIMIT 100
-            )
-            """;
+                DELETE FROM messages
+                WHERE id IN (
+                    SELECT id
+                    FROM messages
+                    WHERE in_flight = TRUE
+                      AND ttl_expiry IS NOT NULL
+                      AND ttl_expiry <= ?
+                    ORDER BY ttl_expiry ASC
+                    FOR UPDATE SKIP LOCKED
+                    LIMIT 100
+                )
+                """;
+        String moveOrReturnSql = """
+                WITH expired AS (
+                    SELECT m.id, m.queue_name, m.payload, m.priority, m.redelivery_count, q.retry_limit
+                    FROM messages m
+                    JOIN queues q ON q.name = m.queue_name
+                    WHERE m.in_flight = TRUE
+                      AND m.visibility_deadline IS NOT NULL
+                      AND m.visibility_deadline <= ?
+                      AND (m.ttl_expiry IS NULL OR m.ttl_expiry > ?)
+                    ORDER BY m.visibility_deadline ASC
+                    FOR UPDATE OF m SKIP LOCKED
+                    LIMIT 100
+                ),
+                moved AS (
+                    INSERT INTO dead_letters (id, queue_name, payload, priority, reason, moved_at)
+                    SELECT id, queue_name, payload, priority, 'retry_limit_exceeded', ?
+                    FROM expired
+                    WHERE redelivery_count + 1 >= retry_limit
+                    RETURNING id
+                ),
+                returned AS (
+                    UPDATE messages AS m
+                SET in_flight = FALSE,
+                    visibility_deadline = NULL,
+                    redelivery_count = m.redelivery_count + 1
+                    FROM expired AS e
+                    WHERE m.id = e.id
+                      AND e.redelivery_count + 1 < e.retry_limit
+                    RETURNING m.id
+                )
+                DELETE FROM messages AS m
+                USING moved
+                WHERE m.id = moved.id
+                """;
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -247,10 +265,11 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                     deleteStatement.setTimestamp(1, now);
                     deleteStatement.executeUpdate();
                 }
-                try (PreparedStatement returnStatement = connection.prepareStatement(returnReadySql)) {
-                    returnStatement.setTimestamp(1, now);
-                    returnStatement.setTimestamp(2, now);
-                    returnStatement.executeUpdate();
+                try (PreparedStatement moveStatement = connection.prepareStatement(moveOrReturnSql)) {
+                    moveStatement.setTimestamp(1, now);
+                    moveStatement.setTimestamp(2, now);
+                    moveStatement.setTimestamp(3, now);
+                    moveStatement.executeUpdate();
                 }
                 connection.commit();
             } catch (SQLException exception) {
@@ -261,6 +280,25 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("reap failed", exception);
+        }
+    }
+
+    private void ensureDeadLettersTable() {
+        String sql = """
+                CREATE TABLE IF NOT EXISTS dead_letters (
+                    id UUID PRIMARY KEY,
+                    queue_name TEXT NOT NULL REFERENCES queues(name),
+                    payload TEXT NOT NULL,
+                    priority SMALLINT NOT NULL,
+                    reason TEXT NOT NULL,
+                    moved_at TIMESTAMPTZ NOT NULL
+                )
+                """;
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.execute();
+        } catch (SQLException exception) {
+            throw new IllegalStateException("could not create dead_letters table", exception);
         }
     }
 

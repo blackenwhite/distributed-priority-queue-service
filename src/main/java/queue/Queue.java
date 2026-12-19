@@ -1,4 +1,4 @@
-package com.nabajyoti;
+package queue;
 
 import java.time.Duration;
 import java.time.Instant;

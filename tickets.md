@@ -29,10 +29,10 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Add the `messages` table (id UUID PK, queue name FK, payload, priority, TTL expiry, created-at, redelivery count, visibility deadline, in-flight flag). Implement `enqueue(queueName, payload, priority, ttl)` returning a UUID message ID in a single Postgres transaction.
 
 **Acceptance criteria:**
-- [ ] `messages` table exists with FK to `queues`
-- [ ] `enqueue` inserts a message in one transaction and returns a UUID message ID
-- [ ] Optional TTL is stored as an expiry timestamp; null TTL = no expiry
-- [ ] Test: enqueue to an existing queue, read the row back, confirm fields match
+- [x] `messages` table exists with FK to `queues`
+- [x] `enqueue` inserts a message in one transaction and returns a UUID message ID
+- [x] Optional TTL is stored as an expiry timestamp; null TTL = no expiry
+- [x] Test: enqueue to an existing queue, read the row back, confirm fields match
 
 ---
 

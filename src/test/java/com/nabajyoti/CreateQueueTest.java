@@ -5,6 +5,10 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import queue.DuplicateQueueException;
+import queue.PostgresQueueService;
+import queue.Queue;
+import queue.QueueService;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

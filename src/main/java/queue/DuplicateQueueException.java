@@ -1,4 +1,4 @@
-package com.nabajyoti;
+package queue;
 
 public final class DuplicateQueueException extends RuntimeException {
 

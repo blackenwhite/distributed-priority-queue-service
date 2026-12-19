@@ -136,10 +136,10 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** A runnable producer/consumer harness demonstrating the full enqueue → dequeue → ack flow under concurrent load, with multiple producers and consumers on shared queues, reporting end-to-end success (every enqueued, non-DLQ message eventually acked exactly once).
 
 **Acceptance criteria:**
-- [ ] Harness spins up N producers and M consumers on shared queues
-- [ ] Every enqueued message (that does not hit DLQ) is acked exactly once
-- [ ] No message is lost or double-acked under concurrency
-- [ ] Harness runs to completion and prints a pass/fail summary
+- [x] Harness spins up N producers and M consumers on shared queues
+- [x] Every enqueued message (that does not hit DLQ) is acked exactly once
+- [x] No message is lost or double-acked under concurrency
+- [x] Harness runs to completion and prints a pass/fail summary
 
 ---
 

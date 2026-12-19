@@ -57,3 +57,14 @@ All decisions below were settled during the design review (grill) phase before i
 - **Bounded cleanup on `dequeue`**: `dequeue` deletes at most `LIMIT 100` expired ready rows per transaction (`FOR UPDATE SKIP LOCKED`), backed by a partial index `idx_messages_ttl_expiry` on `(queue_name, ttl_expiry ASC) WHERE in_flight = FALSE AND ttl_expiry IS NOT NULL`.
 - **Rationale**: an unbounded `DELETE` on the `dequeue` path can stall a consumer transaction when thousands of rows expire at once, breaking the `p95 < 100ms` latency target in `Task.md`. Because the claim query filters `(ttl_expiry IS NULL OR ttl_expiry > now)`, `dequeue` never returns an expired message even when more than 100 expired rows remain.
 - **To be discussed**: a hybrid approach that combines deleting up to `LIMIT 100` expired rows during `dequeue` with a background sweeper that deletes expired rows every 5 minutes, so idle queues with no active consumers still reclaim storage.
+
+## 10. Reaper sweep interval
+
+**Status: IMPLEMENTED**
+
+- The reaper interval is a constructor argument on `PostgresQueueService`.
+- Production default, used by `PostgresQueueService(DataSource)`, is 1 second.
+- Tests that care about the background loop pass 200 milliseconds: `new PostgresQueueService(dataSource, Duration.ofMillis(200))`.
+- A null, zero, or negative interval is rejected.
+- **Why 1 second:** each sweep changes at most 100 in-flight rows (`LIMIT 100`). At 100 enqueues per second, the harsh case is that every message expires unacked, so about 100 rows become due per second. One sweep per second matches that rate. Most sweeps on a healthy service find nothing. After a deadline has passed, a message waits at most one extra second.
+- **Left open, not built:** sleeping longer after an empty sweep, and a per-queue interval instead of one interval per service instance.

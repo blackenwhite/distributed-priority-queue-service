@@ -13,14 +13,27 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class PostgresQueueService implements QueueService {
+public final class PostgresQueueService implements QueueService, AutoCloseable {
 
     private final DataSource dataSource;
+    private final Duration reaperInterval;
+
+    private volatile boolean reaperRunning;
+    private Thread reaper;
 
     public PostgresQueueService(DataSource dataSource) {
+        this(dataSource, Duration.ofSeconds(1));
+    }
+
+    public PostgresQueueService(DataSource dataSource, Duration reaperInterval) {
+        if (reaperInterval == null || reaperInterval.isZero() || reaperInterval.isNegative()) {
+            throw new IllegalArgumentException("reaperInterval must be positive");
+        }
         this.dataSource = dataSource;
+        this.reaperInterval = reaperInterval;
         ensureQueuesTable();
         ensureMessagesTable();
+        startReaper();
     }
 
     @Override
@@ -195,6 +208,62 @@ public final class PostgresQueueService implements QueueService {
         }
     }
 
+    void reapOnce() {
+        String deleteExpiredSql = """
+            DELETE FROM messages
+            WHERE id IN (
+                SELECT id
+                FROM messages
+                WHERE in_flight = TRUE
+                  AND ttl_expiry IS NOT NULL
+                  AND ttl_expiry <= ?
+                ORDER BY ttl_expiry ASC
+                FOR UPDATE SKIP LOCKED
+                LIMIT 100
+            )
+            """;
+        String returnReadySql = """
+            UPDATE messages
+            SET in_flight = FALSE,
+                visibility_deadline = NULL,
+                redelivery_count = redelivery_count + 1
+            WHERE id IN (
+                SELECT id
+                FROM messages
+                WHERE in_flight = TRUE
+                  AND visibility_deadline IS NOT NULL
+                  AND visibility_deadline <= ?
+                  AND (ttl_expiry IS NULL OR ttl_expiry > ?)
+                ORDER BY visibility_deadline ASC
+                FOR UPDATE SKIP LOCKED
+                LIMIT 100
+            )
+            """;
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                Timestamp now = Timestamp.from(Instant.now());
+                try (PreparedStatement deleteStatement = connection.prepareStatement(deleteExpiredSql)) {
+                    deleteStatement.setTimestamp(1, now);
+                    deleteStatement.executeUpdate();
+                }
+                try (PreparedStatement returnStatement = connection.prepareStatement(returnReadySql)) {
+                    returnStatement.setTimestamp(1, now);
+                    returnStatement.setTimestamp(2, now);
+                    returnStatement.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw new IllegalStateException("reap failed", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("reap failed", exception);
+        }
+    }
+
     private void ensureQueuesTable() {
         String sql = """
                 CREATE TABLE IF NOT EXISTS queues (
@@ -214,36 +283,43 @@ public final class PostgresQueueService implements QueueService {
 
     private void ensureMessagesTable() {
         String tableSql = """
-                CREATE TABLE IF NOT EXISTS messages (
-                    id UUID PRIMARY KEY,
-                    queue_name TEXT NOT NULL REFERENCES queues(name),
-                    payload TEXT NOT NULL,
-                    priority SMALLINT NOT NULL,
-                    ttl_expiry TIMESTAMPTZ,
-                    created_at TIMESTAMPTZ NOT NULL,
-                    redelivery_count INTEGER NOT NULL DEFAULT 0,
-                    visibility_deadline TIMESTAMPTZ,
-                    in_flight BOOLEAN NOT NULL DEFAULT FALSE,
-                    seq BIGINT GENERATED ALWAYS AS IDENTITY
-                )
-                """;
+            CREATE TABLE IF NOT EXISTS messages (
+                id UUID PRIMARY KEY,
+                queue_name TEXT NOT NULL REFERENCES queues(name),
+                payload TEXT NOT NULL,
+                priority SMALLINT NOT NULL,
+                ttl_expiry TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL,
+                redelivery_count INTEGER NOT NULL DEFAULT 0,
+                visibility_deadline TIMESTAMPTZ,
+                in_flight BOOLEAN NOT NULL DEFAULT FALSE,
+                seq BIGINT GENERATED ALWAYS AS IDENTITY
+            )
+            """;
         String readyIndexSql = """
-                CREATE INDEX IF NOT EXISTS idx_messages_ready
-                    ON messages (queue_name, priority ASC, seq ASC)
-                    WHERE in_flight = FALSE
-                """;
+            CREATE INDEX IF NOT EXISTS idx_messages_ready
+                ON messages (queue_name, priority ASC, seq ASC)
+                WHERE in_flight = FALSE
+            """;
         String ttlIndexSql = """
-                CREATE INDEX IF NOT EXISTS idx_messages_ttl_expiry
-                    ON messages (queue_name, ttl_expiry ASC)
-                    WHERE in_flight = FALSE AND ttl_expiry IS NOT NULL
-                """;
+            CREATE INDEX IF NOT EXISTS idx_messages_ttl_expiry
+                ON messages (queue_name, ttl_expiry ASC)
+                WHERE in_flight = FALSE AND ttl_expiry IS NOT NULL
+            """;
+        String visibilityIndexSql = """
+            CREATE INDEX IF NOT EXISTS idx_messages_visibility
+                ON messages (visibility_deadline ASC)
+                WHERE in_flight = TRUE AND visibility_deadline IS NOT NULL
+            """;
         try (Connection connection = dataSource.getConnection();
              PreparedStatement tableStatement = connection.prepareStatement(tableSql);
              PreparedStatement readyIndexStatement = connection.prepareStatement(readyIndexSql);
-             PreparedStatement ttlIndexStatement = connection.prepareStatement(ttlIndexSql)) {
+             PreparedStatement ttlIndexStatement = connection.prepareStatement(ttlIndexSql);
+             PreparedStatement visibilityIndexStatement = connection.prepareStatement(visibilityIndexSql)) {
             tableStatement.execute();
             readyIndexStatement.execute();
             ttlIndexStatement.execute();
+            visibilityIndexStatement.execute();
         } catch (SQLException exception) {
             throw new IllegalStateException("could not create messages table", exception);
         }
@@ -268,5 +344,30 @@ public final class PostgresQueueService implements QueueService {
                 rows.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rows.getInt("redelivery_count"),
                 rows.getObject("visibility_deadline", OffsetDateTime.class).toInstant());
+    }
+
+    private void startReaper() {
+        reaperRunning = true;
+        reaper = Thread.ofVirtual().name("keychain-reaper").start(() -> {
+            while (reaperRunning) {
+                try {
+                    reapOnce();
+                    Thread.sleep(reaperInterval);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (RuntimeException ignored) {
+                    // One failed sweep must not kill the only reaper.
+                }
+            }
+        });
+    }
+
+    @Override
+    public void close() {
+        reaperRunning = false;
+        if (reaper != null) {
+            reaper.interrupt();
+        }
     }
 }

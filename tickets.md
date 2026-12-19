@@ -73,11 +73,11 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** One background virtual-thread reaper sweeping a deadline heap of in-flight messages. When a visibility deadline passes without an ack, return the message to ready state and increment its redelivery count. Also apply lazy TTL expiry at reap time (expired in-flight messages are removed, not re-queued).
 
 **Acceptance criteria:**
-- [ ] A single virtual-thread reaper runs for the service lifetime
-- [ ] In-flight message whose visibility deadline passes returns to ready (visible again)
-- [ ] Redelivery count increments on each visibility-timeout return-to-ready
-- [ ] TTL-expired in-flight messages are removed by the reaper, not re-queued
-- [ ] Test: dequeue a message, do not ack, wait past visibility timeout → message dequeuable again
+- [x] A single virtual-thread reaper runs for the service lifetime
+- [x] In-flight message whose visibility deadline passes returns to ready (visible again)
+- [x] Redelivery count increments on each visibility-timeout return-to-ready
+- [x] TTL-expired in-flight messages are removed by the reaper, not re-queued
+- [x] Test: dequeue a message, do not ack, wait past visibility timeout → message dequeuable again
 
 ---
 

@@ -14,4 +14,13 @@ public enum Priority {
     public int code() {
         return code;
     }
+
+    public static Priority fromCode(int code) {
+        return switch (code) {
+            case 1 -> HIGH;
+            case 2 -> MEDIUM;
+            case 3 -> LOW;
+            default -> throw new IllegalArgumentException("unknown priority code: " + code);
+        };
+    }
 }

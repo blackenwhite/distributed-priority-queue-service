@@ -43,12 +43,12 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Implement `dequeue(queueName)` returning the highest-priority available (non-expired, not in-flight) message, FIFO within the same priority, using `SELECT ... FOR UPDATE SKIP LOCKED` within a single transaction. Mark the message in-flight with a visibility deadline (= now + queue visibility timeout). Skip TTL-expired messages (lazy expiry at dequeue time).
 
 **Acceptance criteria:**
-- [ ] Dequeue returns the highest-priority ready message (HIGH before MEDIUM before LOW)
-- [ ] Same-priority messages come out in FIFO (insertion) order
-- [ ] Dequeued message is marked in-flight with a visibility deadline; not visible to other consumers
-- [ ] TTL-expired messages are skipped at dequeue time (not returned)
-- [ ] Concurrent dequeues on the same queue never hand out the same message (SKIP LOCKED)
-- [ ] Test: enqueue HIGH+MEDIUM+LOW, dequeue → HIGH first; enqueue two HIGH, dequeue → FIFO order
+- [x] Dequeue returns the highest-priority ready message (HIGH before MEDIUM before LOW)
+- [x] Same-priority messages come out in FIFO (insertion) order
+- [x] Dequeued message is marked in-flight with a visibility deadline; not visible to other consumers
+- [x] TTL-expired messages are skipped at dequeue time (not returned)
+- [x] Concurrent dequeues on the same queue never hand out the same message (SKIP LOCKED)
+- [x] Test: enqueue HIGH+MEDIUM+LOW, dequeue → HIGH first; enqueue two HIGH, dequeue → FIFO order
 
 ---
 

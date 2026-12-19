@@ -52,3 +52,8 @@ All decisions below were settled during the design review (grill) phase before i
 3. Tests — concurrency tests, edge-case coverage (timeout expiry, DLQ overflow, priority ordering, priority inversion), clear testing methodology.
 4. README — key decisions, trade-offs, scalability story, what you'd do with more time.
 5. Producer/consumer stubs — test harness demonstrating enqueue → dequeue → ack under concurrency.
+
+## 9. Bounded lazy TTL deletion
+- **Bounded cleanup on `dequeue`**: `dequeue` deletes at most `LIMIT 100` expired ready rows per transaction (`FOR UPDATE SKIP LOCKED`), backed by a partial index `idx_messages_ttl_expiry` on `(queue_name, ttl_expiry ASC) WHERE in_flight = FALSE AND ttl_expiry IS NOT NULL`.
+- **Rationale**: an unbounded `DELETE` on the `dequeue` path can stall a consumer transaction when thousands of rows expire at once, breaking the `p95 < 100ms` latency target in `Task.md`. Because the claim query filters `(ttl_expiry IS NULL OR ttl_expiry > now)`, `dequeue` never returns an expired message even when more than 100 expired rows remain.
+- **To be discussed**: a hybrid approach that combines deleting up to `LIMIT 100` expired rows during `dequeue` with a background sweeper that deletes expired rows every 5 minutes, so idle queues with no active consumers still reclaim storage.

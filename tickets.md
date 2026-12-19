@@ -102,12 +102,12 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** Thin HTTP `/metrics` server returning Prometheus text format. Per-queue gauges: oldest message age (seconds), message count by priority (HIGH/MEDIUM/LOW), messages in flight. Per-queue counters: enqueues, acknowledges, DLQ moves. Updates mostly incremental via `LongAdder`; oldest-age recomputed lazily.
 
 **Acceptance criteria:**
-- [ ] `GET /metrics` returns Prometheus text format (`# TYPE`, `# HELP`, metric lines)
-- [ ] Per-queue counter for enqueues increments on each enqueue
-- [ ] Per-queue counter for acknowledges increments on each ack
-- [ ] Per-queue counter for DLQ moves increments on each DLQ move
-- [ ] Per-queue gauge for messages in flight reflects current in-flight count
-- [ ] Test: hit `/metrics` after known operations, confirm counter/gauge values match
+- [x] `GET /metrics` returns Prometheus text format (`# TYPE`, `# HELP`, metric lines)
+- [x] Per-queue counter for enqueues increments on each enqueue
+- [x] Per-queue counter for acknowledges increments on each ack
+- [x] Per-queue counter for DLQ moves increments on each DLQ move
+- [x] Per-queue gauge for messages in flight reflects current in-flight count
+- [x] Test: hit `/metrics` after known operations, confirm counter/gauge values match
 
 ---
 

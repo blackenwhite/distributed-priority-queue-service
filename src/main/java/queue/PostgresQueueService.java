@@ -10,6 +10,10 @@ import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +21,7 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
 
     private final DataSource dataSource;
     private final Duration reaperInterval;
+    private final QueueMetrics metrics = new QueueMetrics();
 
     private volatile boolean reaperRunning;
     private Thread reaper;
@@ -53,7 +58,9 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                 if (!rows.next()) {
                     throw new IllegalStateException("insert returned no row");
                 }
-                return readQueue(rows);
+                Queue queue = readQueue(rows);
+                metrics.register(queue.name());
+                return queue;
             }
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
@@ -86,6 +93,7 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                 }
                 statement.executeUpdate();
                 connection.commit();
+                metrics.enqueue(queueName);
                 return messageId;
             } catch (SQLException exception) {
                 connection.rollback();
@@ -191,13 +199,18 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
 
     @Override
     public void acknowledge(UUID messageId) {
-        String sql = "DELETE FROM messages WHERE id = ?";
+        String sql = "DELETE FROM messages WHERE id = ? RETURNING queue_name";
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, messageId);
-                statement.executeUpdate();
-                connection.commit();
+                try (ResultSet rows = statement.executeQuery()) {
+                    String queueName = rows.next() ? rows.getString("queue_name") : null;
+                    connection.commit();
+                    if (queueName != null) {
+                        metrics.acknowledge(queueName);
+                    }
+                }
             } catch (SQLException exception) {
                 connection.rollback();
                 throw new IllegalStateException("acknowledge failed", exception);
@@ -256,6 +269,7 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                 DELETE FROM messages AS m
                 USING moved
                 WHERE m.id = moved.id
+                RETURNING m.queue_name
                 """;
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
@@ -265,13 +279,21 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                     deleteStatement.setTimestamp(1, now);
                     deleteStatement.executeUpdate();
                 }
+                List<String> movedQueues = new ArrayList<>();
                 try (PreparedStatement moveStatement = connection.prepareStatement(moveOrReturnSql)) {
                     moveStatement.setTimestamp(1, now);
                     moveStatement.setTimestamp(2, now);
                     moveStatement.setTimestamp(3, now);
-                    moveStatement.executeUpdate();
+                    try (ResultSet movedRows = moveStatement.executeQuery()) {
+                        while (movedRows.next()) {
+                            movedQueues.add(movedRows.getString(1));
+                        }
+                    }
                 }
                 connection.commit();
+                for (String queueName : movedQueues) {
+                    metrics.dlq(queueName);
+                }
             } catch (SQLException exception) {
                 connection.rollback();
                 throw new IllegalStateException("reap failed", exception);
@@ -382,6 +404,85 @@ public final class PostgresQueueService implements QueueService, AutoCloseable {
                 rows.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rows.getInt("redelivery_count"),
                 rows.getObject("visibility_deadline", OffsetDateTime.class).toInstant());
+    }
+
+    public String metricsText() {
+        String gaugeSql = """
+                SELECT queue_name,
+                       COUNT(*) FILTER (
+                           WHERE in_flight = FALSE AND priority = 1
+                             AND (ttl_expiry IS NULL OR ttl_expiry > CURRENT_TIMESTAMP)
+                       ) AS high_ready,
+                       COUNT(*) FILTER (
+                           WHERE in_flight = FALSE AND priority = 2
+                             AND (ttl_expiry IS NULL OR ttl_expiry > CURRENT_TIMESTAMP)
+                       ) AS medium_ready,
+                       COUNT(*) FILTER (
+                           WHERE in_flight = FALSE AND priority = 3
+                             AND (ttl_expiry IS NULL OR ttl_expiry > CURRENT_TIMESTAMP)
+                       ) AS low_ready,
+                       COUNT(*) FILTER (WHERE in_flight = TRUE) AS in_flight,
+                       EXTRACT(EPOCH FROM (
+                           CURRENT_TIMESTAMP - MIN(created_at) FILTER (
+                               WHERE in_flight = FALSE
+                                 AND (ttl_expiry IS NULL OR ttl_expiry > CURRENT_TIMESTAMP)
+                           )
+                       )) AS oldest_age_seconds
+                FROM messages
+                GROUP BY queue_name
+                """;
+        Map<String, long[]> gauges = new HashMap<>();
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(gaugeSql);
+             ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                gauges.put(rows.getString("queue_name"), new long[] {
+                        rows.getLong("high_ready"),
+                        rows.getLong("medium_ready"),
+                        rows.getLong("low_ready"),
+                        rows.getLong("in_flight"),
+                        rows.getLong("oldest_age_seconds")
+                });
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("metrics failed", exception);
+        }
+
+        StringBuilder text = new StringBuilder();
+        appendCounter(text, "keychain_enqueues_total", "Messages enqueued, per queue.");
+        appendCounter(text, "keychain_acknowledges_total", "Messages acknowledged, per queue.");
+        appendCounter(text, "keychain_dlq_moves_total", "Messages moved to the dead-letter table, per queue.");
+        appendGauge(text, "keychain_messages_in_flight", "Messages dequeued and not yet acknowledged, per queue.");
+        appendGauge(text, "keychain_messages", "Ready messages by priority, per queue.");
+        appendGauge(text, "keychain_oldest_message_age_seconds", "Age in seconds of the oldest ready message, per queue.");
+
+        for (String queueName : metrics.queues()) {
+            long[] gauge = gauges.getOrDefault(queueName, new long[5]);
+            String queueLabel = "{queue=\"" + escapeLabel(queueName) + "\"}";
+            text.append("keychain_enqueues_total").append(queueLabel).append(' ').append(metrics.enqueues(queueName)).append('\n');
+            text.append("keychain_acknowledges_total").append(queueLabel).append(' ').append(metrics.acknowledges(queueName)).append('\n');
+            text.append("keychain_dlq_moves_total").append(queueLabel).append(' ').append(metrics.dlqMoves(queueName)).append('\n');
+            text.append("keychain_messages_in_flight").append(queueLabel).append(' ').append(gauge[3]).append('\n');
+            text.append("keychain_messages{queue=\"").append(escapeLabel(queueName)).append("\",priority=\"high\"} ").append(gauge[0]).append('\n');
+            text.append("keychain_messages{queue=\"").append(escapeLabel(queueName)).append("\",priority=\"medium\"} ").append(gauge[1]).append('\n');
+            text.append("keychain_messages{queue=\"").append(escapeLabel(queueName)).append("\",priority=\"low\"} ").append(gauge[2]).append('\n');
+            text.append("keychain_oldest_message_age_seconds").append(queueLabel).append(' ').append(gauge[4]).append('\n');
+        }
+        return text.toString();
+    }
+
+    private static void appendCounter(StringBuilder text, String name, String help) {
+        text.append("# HELP ").append(name).append(' ').append(help).append('\n');
+        text.append("# TYPE ").append(name).append(" counter\n");
+    }
+
+    private static void appendGauge(StringBuilder text, String name, String help) {
+        text.append("# HELP ").append(name).append(' ').append(help).append('\n');
+        text.append("# TYPE ").append(name).append(" gauge\n");
+    }
+
+    private static String escapeLabel(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 
     private void startReaper() {

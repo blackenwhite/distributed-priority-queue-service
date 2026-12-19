@@ -118,14 +118,14 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** A focused test suite asserting only external behavior via the QueueService API (no internal lock/map inspection). Deterministic concurrency assertions using latches/barriers rather than sleeps where avoidable.
 
 **Acceptance criteria:**
-- [ ] Concurrent producers (many threads enqueueing) do not corrupt queue state; every enqueued message is eventually dequeuable/acked exactly once
-- [ ] Concurrent consumers (many threads dequeuing) never receive the same in-flight message
-- [ ] Priority ordering holds under concurrency: HIGH always dequeued before MEDIUM/LOW when ready
-- [ ] No priority inversion: a LOW message is not dequeued while a HIGH message is ready
-- [ ] Visibility-timeout expiry returns message to ready (at-least-once redelivery)
-- [ ] DLQ overflow: message over retry limit moves to DLQ and stops being dequeued
-- [ ] TTL: expired message never dequeued (lazy expiry at dequeue and reap)
-- [ ] Ack removes message permanently (not redelivered after ack)
+- [x] Concurrent producers (many threads enqueueing) do not corrupt queue state; every enqueued message is eventually dequeuable/acked exactly once
+- [x] Concurrent consumers (many threads dequeuing) never receive the same in-flight message
+- [x] Priority ordering holds under concurrency: HIGH always dequeued before MEDIUM/LOW when ready
+- [x] No priority inversion: a LOW message is not dequeued while a HIGH message is ready
+- [x] Visibility-timeout expiry returns message to ready (at-least-once redelivery)
+- [x] DLQ overflow: message over retry limit moves to DLQ and stops being dequeued
+- [x] TTL: expired message never dequeued (lazy expiry at dequeue and reap)
+- [x] Ack removes message permanently (not redelivered after ack)
 
 ---
 

@@ -2,6 +2,8 @@
 
 A Java library that stores messages in PostgreSQL and delivers them at-least-once, ordered by priority then enqueue order. One process owns the queues it serves. GET `/metrics` returns Prometheus text.
 
+Free for noncommercial use. For commercial licensing, contact navajm98@gmail.com
+
 ## How to build, run, and test
 
 You need Java 23, Maven, and Docker. Postgres stores the rows. Call `queue.QueueService` from your process. The only HTTP endpoint in this repo is `/metrics`.

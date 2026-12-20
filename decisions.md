@@ -75,3 +75,20 @@ All decisions below were settled during the design review (grill) phase before i
 - Integration tests create a unique queue name per case (`…-` + UUID) and leave rows in `queues`, `messages`, and `dead_letters`.
 - That pile-up is test debris on the shared local Postgres, not production queue growth.
 - **To do:** after the test suite (preferred) or by a later cleanup hook, reclaim that debris (e.g. `TRUNCATE dead_letters, messages, queues`) so local DB counts stay meaningful across many `mvn test` runs.
+
+
+---
+
+# Benchmarking
+
+
+**Targets**
+
+| Metric      | Target                                                 | Why                                                                               |
+| ----------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Correctness | duplicates = 0, missing = 0                            | Non-negotiable; Task evaluates this harder than speed                             |
+| Enqueue p95 | &lt; 100ms                                             | Explicit in Task.md                                                               |
+| Dequeue p95 | &lt; 100ms                                             | Explicit in Task.md                                                               |
+| Ack p95     | &lt; 100ms (same bar)                                  | Not named, but same path class; keep it so ack doesn’t hide as a silent slow path |
+| Workload    | e.g. 8p/8c, hundreds–low thousands of msgs, warm pool  | Enough concurrency to stress `SKIP LOCKED`, not laptop meltdown                   |
+| Errors      | 0 timeouts / unexpected exceptions in the timed window | Bad latency from failures is fake                                                 |

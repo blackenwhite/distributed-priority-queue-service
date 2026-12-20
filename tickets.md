@@ -150,11 +150,11 @@ Status convention: `ready-for-agent` = all blockers done and work can start.
 **What to build:** The submission README documenting key decisions (from `decisions.md`), trade-offs (simplicity vs. performance vs. correctness), the single-instance MVP and shard-by-queue-name scale-out story, durability guarantees, node-failure handling, and how to build/run/test.
 
 **Acceptance criteria:**
-- [ ] Build/run/test instructions included
-- [ ] Key decisions and trade-offs documented
-- [ ] Scalability story: shard queues by name across instances, no shared state
-- [ ] Durability story and node-failure handling documented
-- [ ] "What you'd do with more time" section included
+- [x] Build/run/test instructions included
+- [x] Key decisions and trade-offs documented
+- [x] Scalability story: shard queues by name across instances, no shared state
+- [x] Durability story and node-failure handling documented
+- [x] "What you'd do with more time" section included
 
 ---
 

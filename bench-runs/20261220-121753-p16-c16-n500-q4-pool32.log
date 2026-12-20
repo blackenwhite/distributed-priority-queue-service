@@ -1,0 +1,9 @@
+commit=625fc89c59fbd908801a4f7a1908b08e31216bf1
+workingTree=dirty
+run=1
+phase=warmup
+enqueued=8000 acked=8000 duplicates=0 missing=0 errors=0 wallMs=4682.9 enqueueOpsPerSec=1708.3 ackOpsPerSec=1708.3 enqueueP50Ms=3.74 enqueueP95Ms=10.22 enqueueP99Ms=39.04 dequeueP50Ms=4.59 dequeueP95Ms=9.67 dequeueP99Ms=18.95 ackP50Ms=2.59 ackP95Ms=5.95 ackP99Ms=10.56 claimP50Ms=4.78 claimP95Ms=9.65 claimP99Ms=14.74 producers=16 consumers=16 perProducer=500 queueCount=4 poolSize=32 dequeueCalls=8752 emptyDequeues=752 timedOut=false runId=244011cf-2b24-4f9b-99dd-c874899c1f6a PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=8000 acked=8000 duplicates=0 missing=0 errors=0 wallMs=4498.1 enqueueOpsPerSec=1778.5 ackOpsPerSec=1778.5 enqueueP50Ms=3.43 enqueueP95Ms=6.10 enqueueP99Ms=10.31 dequeueP50Ms=5.25 dequeueP95Ms=9.79 dequeueP99Ms=14.34 ackP50Ms=2.78 ackP95Ms=6.11 ackP99Ms=8.51 claimP50Ms=5.28 claimP95Ms=9.80 claimP99Ms=14.37 producers=16 consumers=16 perProducer=500 queueCount=4 poolSize=32 dequeueCalls=8112 emptyDequeues=112 timedOut=false runId=ac2cea76-d444-4245-91f4-0c98248b0aee PASS
+proof remainingMessages=0 deadLetters=0

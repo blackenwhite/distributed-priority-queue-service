@@ -1,0 +1,37 @@
+commit=625fc89c59fbd908801a4f7a1908b08e31216bf1
+workingTree=dirty
+run=1
+phase=warmup
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1402.0 enqueueOpsPerSec=1141.2 ackOpsPerSec=1141.2 enqueueP50Ms=2.43 enqueueP95Ms=14.25 enqueueP99Ms=53.07 dequeueP50Ms=2.95 dequeueP95Ms=5.85 dequeueP99Ms=19.83 ackP50Ms=1.67 ackP95Ms=3.95 ackP99Ms=8.64 claimP50Ms=3.15 claimP95Ms=5.84 claimP99Ms=10.84 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=2022 emptyDequeues=422 timedOut=false runId=73fd409a-f9ee-4dce-9e9c-20ea2727064b PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1003.6 enqueueOpsPerSec=1594.2 ackOpsPerSec=1594.2 enqueueP50Ms=2.16 enqueueP95Ms=3.02 enqueueP99Ms=3.63 dequeueP50Ms=2.89 dequeueP95Ms=5.13 dequeueP99Ms=7.80 ackP50Ms=1.58 ackP95Ms=2.85 ackP99Ms=4.15 claimP50Ms=2.90 claimP95Ms=5.15 claimP99Ms=7.80 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1626 emptyDequeues=26 timedOut=false runId=1ae1be4e-475b-4453-8315-3aed48dd3edd PASS
+proof remainingMessages=0 deadLetters=0
+run=2
+phase=warmup
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1263.9 enqueueOpsPerSec=1265.9 ackOpsPerSec=1265.9 enqueueP50Ms=2.52 enqueueP95Ms=11.73 enqueueP99Ms=40.22 dequeueP50Ms=2.85 dequeueP95Ms=5.98 dequeueP99Ms=18.03 ackP50Ms=1.58 ackP95Ms=3.63 ackP99Ms=8.54 claimP50Ms=2.96 claimP95Ms=5.99 claimP99Ms=15.67 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1804 emptyDequeues=204 timedOut=false runId=7230f5ea-c224-47a0-a6eb-333e46bc37a5 PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=944.0 enqueueOpsPerSec=1694.9 ackOpsPerSec=1694.9 enqueueP50Ms=2.15 enqueueP95Ms=3.01 enqueueP99Ms=3.57 dequeueP50Ms=2.77 dequeueP95Ms=4.64 dequeueP99Ms=5.32 ackP50Ms=1.47 ackP95Ms=2.61 ackP99Ms=3.50 claimP50Ms=2.79 claimP95Ms=4.64 claimP99Ms=5.32 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1626 emptyDequeues=26 timedOut=false runId=42c5a26a-ffd4-49e8-8364-5fa44be9811e PASS
+proof remainingMessages=0 deadLetters=0
+run=3
+phase=warmup
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1286.8 enqueueOpsPerSec=1243.4 ackOpsPerSec=1243.4 enqueueP50Ms=2.47 enqueueP95Ms=13.38 enqueueP99Ms=39.10 dequeueP50Ms=2.87 dequeueP95Ms=6.03 dequeueP99Ms=22.21 ackP50Ms=1.64 ackP95Ms=3.52 ackP99Ms=8.91 claimP50Ms=3.06 claimP95Ms=5.95 claimP99Ms=15.96 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1852 emptyDequeues=252 timedOut=false runId=00dc6c73-0299-43f3-8f8e-de816b280fc3 PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=932.5 enqueueOpsPerSec=1715.7 ackOpsPerSec=1715.7 enqueueP50Ms=2.05 enqueueP95Ms=2.78 enqueueP99Ms=3.53 dequeueP50Ms=2.75 dequeueP95Ms=4.41 dequeueP99Ms=5.87 ackP50Ms=1.51 ackP95Ms=2.61 ackP99Ms=3.52 claimP50Ms=2.76 claimP95Ms=4.42 claimP99Ms=5.87 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1624 emptyDequeues=24 timedOut=false runId=376569c5-86c6-4ab3-bedd-5a532d45c297 PASS
+proof remainingMessages=0 deadLetters=0
+run=4
+phase=warmup
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1376.5 enqueueOpsPerSec=1162.3 ackOpsPerSec=1162.3 enqueueP50Ms=2.59 enqueueP95Ms=10.38 enqueueP99Ms=52.37 dequeueP50Ms=2.99 dequeueP95Ms=6.72 dequeueP99Ms=21.00 ackP50Ms=1.68 ackP95Ms=4.01 ackP99Ms=8.34 claimP50Ms=3.14 claimP95Ms=6.50 claimP99Ms=15.29 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1896 emptyDequeues=296 timedOut=false runId=bf7dfcae-83b6-4902-9838-0c2bb6370773 PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=949.4 enqueueOpsPerSec=1685.3 ackOpsPerSec=1685.3 enqueueP50Ms=2.17 enqueueP95Ms=3.06 enqueueP99Ms=4.12 dequeueP50Ms=2.76 dequeueP95Ms=4.59 dequeueP99Ms=5.33 ackP50Ms=1.48 ackP95Ms=2.61 ackP99Ms=3.25 claimP50Ms=2.78 claimP95Ms=4.59 claimP99Ms=5.33 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1624 emptyDequeues=24 timedOut=false runId=9d68c4e3-0324-47bb-a652-8ff600e6da96 PASS
+proof remainingMessages=0 deadLetters=0
+run=5
+phase=warmup
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=1244.0 enqueueOpsPerSec=1286.2 ackOpsPerSec=1286.2 enqueueP50Ms=2.28 enqueueP95Ms=11.20 enqueueP99Ms=44.64 dequeueP50Ms=2.83 dequeueP95Ms=5.46 dequeueP99Ms=21.08 ackP50Ms=1.53 ackP95Ms=3.09 ackP99Ms=7.66 claimP50Ms=2.95 claimP95Ms=5.24 claimP99Ms=15.60 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1914 emptyDequeues=314 timedOut=false runId=a3351626-8414-4039-ab19-16de357014b7 PASS
+proof remainingMessages=0 deadLetters=0
+phase=measured
+enqueued=1600 acked=1600 duplicates=0 missing=0 errors=0 wallMs=921.7 enqueueOpsPerSec=1736.0 ackOpsPerSec=1736.0 enqueueP50Ms=2.10 enqueueP95Ms=2.77 enqueueP99Ms=3.46 dequeueP50Ms=2.65 dequeueP95Ms=4.34 dequeueP99Ms=5.01 ackP50Ms=1.45 ackP95Ms=2.49 ackP99Ms=3.03 claimP50Ms=2.65 claimP95Ms=4.34 claimP99Ms=5.01 producers=8 consumers=8 perProducer=200 queueCount=2 poolSize=16 dequeueCalls=1624 emptyDequeues=24 timedOut=false runId=424d373e-a056-4e94-9140-be876e5f407e PASS
+proof remainingMessages=0 deadLetters=0

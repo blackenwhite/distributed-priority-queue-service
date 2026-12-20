@@ -92,3 +92,7 @@ All decisions below were settled during the design review (grill) phase before i
 | Ack p95     | &lt; 100ms (same bar)                                  | Not named, but same path class; keep it so ack doesn’t hide as a silent slow path |
 | Workload    | e.g. 8p/8c, hundreds–low thousands of msgs, warm pool  | Enough concurrency to stress `SKIP LOCKED`, not laptop meltdown                   |
 | Errors      | 0 timeouts / unexpected exceptions in the timed window | Bad latency from failures is fake                                                 |
+
+**Result**
+
+The Postgres queue at commit `625fc89c59fbd908801a4f7a1908b08e31216bf1` meets these targets by a huge margin on this laptop. The run proof is in `bench-notes.md` and `bench-runs/`.
